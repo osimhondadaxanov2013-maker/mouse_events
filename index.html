@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>JS Mouse Events — To'liq Qo'llanma</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --card: #16161f;
+      --border: #2a2a3a;
+      --accent: #7c3aed;
+      --accent2: #06b6d4;
+      --accent3: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --green: #10b981;
+      --red: #ef4444;
+      --pink: #ec4899;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      margin-bottom: 3rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--accent); }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+
+    .desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      line-height: 1.6;
+    }
+
+    .demo-area {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+      font-size: 0.85rem;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .log {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      background: #0d0d15;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.8rem;
+      margin-top: 0.75rem;
+      min-height: 36px;
+      color: var(--green);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    /* ---- Event-specific styles ---- */
+    #box-click        { background: #1a1025; }
+    #box-click:active { background: #2d1456; transform: scale(0.97); }
+
+    #box-dblclick        { background: #0f1a25; }
+    #box-dblclick:active { background: #1a3050; }
+
+    #box-mousedown { background: #1a1a10; }
+    #box-mouseup   { background: #1a1025; }
+
+    #box-mousemove {
+      background: radial-gradient(circle at var(--mx,50%) var(--my,50%), #1a0f25 0%, #0f0f1a 60%);
+    }
+
+    #box-mouseenter, #box-mouseleave { transition: background 0.3s; }
+    #box-mouseenter:hover  { background: #0f251a; }
+    #box-mouseleave:hover  { background: #250f0f; }
+
+    #box-mouseover  { background: #1a1a10; cursor: default; }
+    #box-mouseover span { padding: 4px 10px; background: #2a2a20; border-radius: 6px; cursor: pointer; margin: 0 4px; }
+    #box-mouseover span:hover { background: #3a3a10; color: var(--accent3); }
+
+    #box-mouseout   { background: #250f1a; cursor: default; }
+    #box-mouseout span { padding: 4px 10px; background: #3a1525; border-radius: 6px; cursor: pointer; margin: 0 4px; }
+    #box-mouseout span:hover { background: #4a2030; color: var(--pink); }
+
+    #box-contextmenu { background: #10151a; }
+    #box-contextmenu:hover { background: #151c25; }
+
+    #box-wheel { background: #0f1a1a; overflow: hidden; position: relative; }
+
+    .coord-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent3);
+      background: #1a1400;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Drag */
+    #drag-container { display: flex; gap: 1rem; align-items: flex-start; }
+    .drop-zone {
+      flex: 1; min-height: 60px; border: 2px dashed var(--border);
+      border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; font-size: 0.75rem; color: var(--muted);
+      transition: all 0.2s;
+    }
+    .drop-zone.over { border-color: var(--accent); background: #1a1025; color: var(--text); }
+    #draggable {
+      padding: 8px 16px; background: var(--accent); color: #fff;
+      border-radius: 8px; cursor: grab; font-size: 0.8rem; font-weight: 700;
+      white-space: nowrap;
+    }
+    #draggable:active { cursor: grabbing; }
+
+    /* Wheel bar */
+    #wheel-bar {
+      position: absolute; bottom: 0; left: 0;
+      height: 4px; background: var(--accent2);
+      width: 50%; transition: width 0.1s;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🖱️ JS Mouse Events</h1>
+<p class="subtitle">// barcha mouse hodisalari — namunalar bilan</p>
+
+<div class="grid">
+
+  <!-- 1. click -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">01</span>
+      <h2>click</h2>
+    </div>
+    <p class="desc">Foydalanuvchi element ustida sichqoncha tugmasini bosib qo'yib yuborganida ishga tushadi.</p>
+    <div class="demo-area" id="box-click">👆 Shu yerga bosing</div>
+    <div class="log" id="log-click">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 2. dblclick -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">02</span>
+      <h2>dblclick</h2>
+    </div>
+    <p class="desc">Ikki marta tez-tez bosish (double click) amalga oshirilganida ishga tushadi.</p>
+    <div class="demo-area" id="box-dblclick">⚡ Ikki marta bosing</div>
+    <div class="log" id="log-dblclick">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 3. mousedown -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">03</span>
+      <h2>mousedown</h2>
+    </div>
+    <p class="desc">Sichqoncha tugmasi <strong>bosilgan zahoti</strong> ishga tushadi (qo'yib yuborishdan oldin).</p>
+    <div class="demo-area" id="box-mousedown">⬇️ Tugmani bosib ushlab turing</div>
+    <div class="log" id="log-mousedown">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 4. mouseup -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">04</span>
+      <h2>mouseup</h2>
+    </div>
+    <p class="desc">Bosilgan sichqoncha tugmasi <strong>qo'yib yuborilganida</strong> ishga tushadi.</p>
+    <div class="demo-area" id="box-mouseup">⬆️ Bosing va qo'yib yuboring</div>
+    <div class="log" id="log-mouseup">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 5. mousemove -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">05</span>
+      <h2>mousemove</h2>
+    </div>
+    <p class="desc">Kursor element ichida <strong>harakatlanganida</strong> har safar ishga tushadi.</p>
+    <div class="demo-area" id="box-mousemove">🎯 Kursorni shu yerda harakatlantiring</div>
+    <div class="log" id="log-mousemove">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 6. mouseenter -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">06</span>
+      <h2>mouseenter</h2>
+    </div>
+    <p class="desc">Kursor elementga <strong>kirganida</strong> bir marta ishga tushadi. Farzand elementlarga o'tishda qayta ishlamaydi.</p>
+    <div class="demo-area" id="box-mouseenter">➡️ Kursoni bu yerga kiring</div>
+    <div class="log" id="log-mouseenter">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 7. mouseleave -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">07</span>
+      <h2>mouseleave</h2>
+    </div>
+    <p class="desc">Kursor elementdan <strong>chiqib ketganida</strong> bir marta ishga tushadi. Farzandlarga o'tishda qayta ishlamaydi.</p>
+    <div class="demo-area" id="box-mouseleave">⬅️ Kursoni bu yerdan olib chiqing</div>
+    <div class="log" id="log-mouseleave">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 8. mouseover -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">08</span>
+      <h2>mouseover</h2>
+    </div>
+    <p class="desc">Kursor elementga yoki uning <strong>farzand</strong> elementlariga kirganida ishga tushadi (bubbling bor).</p>
+    <div class="demo-area" id="box-mouseover">
+      <span>A</span><span>B</span><span>C</span>
+    </div>
+    <div class="log" id="log-mouseover">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 9. mouseout -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">09</span>
+      <h2>mouseout</h2>
+    </div>
+    <p class="desc">Kursor elementdan yoki uning <strong>farzand</strong> elementlaridan chiqib ketganda ishga tushadi (bubbling bor).</p>
+    <div class="demo-area" id="box-mouseout">
+      <span>X</span><span>Y</span><span>Z</span>
+    </div>
+    <div class="log" id="log-mouseout">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 10. contextmenu -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">10</span>
+      <h2>contextmenu</h2>
+    </div>
+    <p class="desc">Sichqonchaning <strong>o'ng tugmasi</strong> bosilganida ishga tushadi (odatda kontekst menyu chiqadi).</p>
+    <div class="demo-area" id="box-contextmenu">🖱️ O'ng tugmani bosing</div>
+    <div class="log" id="log-contextmenu">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 11. wheel -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">11</span>
+      <h2>wheel</h2>
+    </div>
+    <p class="desc">Sichqoncha <strong>g'ildiragi</strong> aylantirilganida ishga tushadi. deltaY yo'nalishni ko'rsatadi.</p>
+    <div class="demo-area" id="box-wheel" style="position:relative; overflow:hidden;">
+      🎡 G'ildirakni aylantiring
+      <div id="wheel-bar"></div>
+    </div>
+    <div class="log" id="log-wheel">— hodisa kutilmoqda…</div>
+  </div>
+
+  <!-- 12. drag events -->
+  <div class="card">
+    <div class="card-header">
+      <span class="badge">12</span>
+      <h2>drag / dragstart / dragend / dragover / drop</h2>
+    </div>
+    <p class="desc">Elementni sudrab olib borish (drag & drop) bilan bog'liq hodisalar to'plami.</p>
+    <div id="drag-container">
+      <div id="draggable" draggable="true">📦 Meni torting</div>
+      <div class="drop-zone" id="dropzone">📥 Shu yerga tashlang</div>
+    </div>
+    <div class="log" id="log-drag">— hodisa kutilmoqda…</div>
+  </div>
+
+</div><!-- /grid -->
+
+<script>
+  /* ---- Yordamchi funksiya ---- */
+  function log(id, msg) {
+    const el = document.getElementById('log-' + id);
+    if (el) el.textContent = '▶ ' + msg;
+  }
+
+  let clickCount = 0;
+
+  /* 1. click */
+  document.getElementById('box-click').addEventListener('click', (e) => {
+    clickCount++;
+    log('click', `click #${clickCount} | button: ${e.button} | pozitsiya: (${e.clientX}, ${e.clientY})`);
+  });
+
+  /* 2. dblclick */
+  document.getElementById('box-dblclick').addEventListener('dblclick', (e) => {
+    log('dblclick', `dblclick! | pozitsiya: (${e.clientX}, ${e.clientY})`);
+    const el = e.currentTarget;
+    el.style.transform = 'scale(1.05)';
+    setTimeout(() => el.style.transform = '', 300);
+  });
+
+  /* 3. mousedown */
+  document.getElementById('box-mousedown').addEventListener('mousedown', (e) => {
+    const btn = ['chap', 'o\'rta', 'o\'ng'][e.button] || e.button;
+    log('mousedown', `mousedown | tugma: ${btn} | (${e.clientX}, ${e.clientY})`);
+  });
+
+  /* 4. mouseup */
+  document.getElementById('box-mouseup').addEventListener('mouseup', (e) => {
+    const btn = ['chap', 'o\'rta', 'o\'ng'][e.button] || e.button;
+    log('mouseup', `mouseup | tugma: ${btn} | (${e.clientX}, ${e.clientY})`);
+  });
+
+  /* 5. mousemove */
+  const moveBox = document.getElementById('box-mousemove');
+  let moveThrottle;
+  moveBox.addEventListener('mousemove', (e) => {
+    const rect = moveBox.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width * 100).toFixed(1);
+    const y = ((e.clientY - rect.top)  / rect.height * 100).toFixed(1);
+    moveBox.style.setProperty('--mx', x + '%');
+    moveBox.style.setProperty('--my', y + '%');
+    if (!moveThrottle) {
+      moveThrottle = setTimeout(() => {
+        log('mousemove', `mousemove | X: ${e.clientX}px  Y: ${e.clientY}px`);
+        moveThrottle = null;
+      }, 60);
+    }
+  });
+
+  /* 6. mouseenter */
+  let enterCount = 0;
+  document.getElementById('box-mouseenter').addEventListener('mouseenter', (e) => {
+    enterCount++;
+    log('mouseenter', `mouseenter #${enterCount} | element: ${e.currentTarget.id}`);
+  });
+
+  /* 7. mouseleave */
+  let leaveCount = 0;
+  document.getElementById('box-mouseleave').addEventListener('mouseleave', (e) => {
+    leaveCount++;
+    log('mouseleave', `mouseleave #${leaveCount} | element: ${e.currentTarget.id}`);
+  });
+
+  /* 8. mouseover */
+  document.getElementById('box-mouseover').addEventListener('mouseover', (e) => {
+    log('mouseover', `mouseover | target: <${e.target.tagName.toLowerCase()}> | relatedTarget: ${e.relatedTarget?.tagName ?? 'null'}`);
+  });
+
+  /* 9. mouseout */
+  document.getElementById('box-mouseout').addEventListener('mouseout', (e) => {
+    log('mouseout', `mouseout | target: <${e.target.tagName.toLowerCase()}> | toElement: ${e.relatedTarget?.tagName ?? 'null'}`);
+  });
+
+  /* 10. contextmenu */
+  document.getElementById('box-contextmenu').addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    log('contextmenu', `contextmenu | o'ng-klik! (${e.clientX}, ${e.clientY}) | brauzer menyusi bloklandi`);
+  });
+
+  /* 11. wheel */
+  let wheelLevel = 50;
+  const wheelBar = document.getElementById('wheel-bar');
+  document.getElementById('box-wheel').addEventListener('wheel', (e) => {
+    e.preventDefault();
+    wheelLevel = Math.min(100, Math.max(0, wheelLevel + (e.deltaY > 0 ? 5 : -5)));
+    wheelBar.style.width = wheelLevel + '%';
+    const dir = e.deltaY > 0 ? '⬇ pastga' : '⬆ tepaga';
+    log('wheel', `wheel | deltaY: ${e.deltaY.toFixed(1)} | yo'nalish: ${dir} | daraja: ${wheelLevel}%`);
+  }, { passive: false });
+
+  /* 12. drag events */
+  const draggable = document.getElementById('draggable');
+  const dropzone  = document.getElementById('dropzone');
+
+  draggable.addEventListener('dragstart', (e) => {
+    e.dataTransfer.setData('text/plain', 'paket');
+    log('drag', `dragstart — tortish boshlandi`);
+  });
+  draggable.addEventListener('drag', () => {
+    // surilayotgan vaqt
+  });
+  draggable.addEventListener('dragend', (e) => {
+    log('drag', `dragend — qo'yib yuborildi | dropEffect: ${e.dataTransfer.dropEffect}`);
+    dropzone.classList.remove('over');
+  });
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('over');
+    log('drag', `dragover — maqsad ustida uchyapti`);
+  });
+  dropzone.addEventListener('dragleave', () => {
+    dropzone.classList.remove('over');
+    log('drag', `dragleave — maqsaddan chiqib ketdi`);
+  });
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('over');
+    const data = e.dataTransfer.getData('text/plain');
+    dropzone.textContent = `✅ "${data}" tushirildi!`;
+    log('drag', `drop — muvaffaqiyatli! data: "${data}"`);
+  });
+</script>
+</body>
+</html>
